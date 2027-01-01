@@ -9,7 +9,7 @@ import time
 import urllib.request
 
 IMAGE = sys.argv[1]
-URL = "http://127.0.0.1:8188"
+URL = "http://127.0.0.1:8188/api"
 FOLDERS = ("models", "input", "output", "custom_nodes", "user", "home")
 
 
@@ -46,6 +46,13 @@ def start(data):
     wait("Manager 启动", lambda: "All startup tasks have been completed" in run("docker", "logs", "comfyui-test"))
 
 
+def registry_version(node):
+    """节点库里最新的、没有被标记为可疑的版本。被标记的版本 Manager 会拒绝安装。"""
+    with urllib.request.urlopen(f"https://api.comfy.org/nodes/{node}/versions", timeout=30) as response:
+        versions = json.load(response)
+    return next(v["version"] for v in versions if v["status"] == "NodeVersionStatusActive")
+
+
 def install(node, version, repository=None):
     request("/v2/manager/queue/task", {
         "ui_id": node, "client_id": "test", "kind": "install",
@@ -68,12 +75,14 @@ def main():
 
     start(data)
     install("comfyui-kjnodes", "nightly", "https://github.com/kijai/ComfyUI-KJNodes")  # git 最新版
-    install("rgthree-comfy", "latest")  # 官方节点库
+    install("rgthree-comfy", registry_version("rgthree-comfy"))  # 官方节点库
 
     run("docker", "rm", "-f", "comfyui-test")
     start(data)
-    if "IMPORT FAILED" in run("docker", "logs", "comfyui-test"):
-        sys.exit("重建容器后有节点加载失败")
+    logs = run("docker", "logs", "comfyui-test")
+    for problem in ("IMPORT FAILED", "PyTorch is not installed"):
+        if problem in logs:
+            sys.exit(f"重建容器后的日志里有：{problem}")
     nodes = request("/object_info")
     for name in ("ImageConcanate", "Seed (rgthree)"):
         if name not in nodes:

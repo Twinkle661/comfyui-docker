@@ -12,6 +12,8 @@ mkdir -p data/{models,input,output,custom_nodes,user,home}
 docker compose up -d
 ```
 
+镜像下载约 4.5 GB，解压后约 13 GB。
+
 打开 <http://localhost:8188>。不用时 `docker compose down`，数据都在 `data/`。
 
 文件夹要自己先建，否则 Docker 会建成 root 的，容器写不进去。用户不是 `1000:100` 的话，改 compose 里的 `user`，并让 `data/` 归这个用户。
@@ -30,6 +32,8 @@ docker compose up -d
 ## 安装节点
 
 在网页里用 Manager 装，装完重启：`docker compose restart`。
+
+节点库标记为可疑的版本会被 Manager 拦下。确认信得过的话，可以换一个没被标记的版本，或者把节点 ID 加进 `data/user/__manager/nodepack-whitelist.list`。
 
 不要把 ComfyUI-Manager 放进 `custom_nodes`，它已经在镜像里了，放进去的那份会被屏蔽。
 

@@ -16,6 +16,10 @@ ARG COMFYUI_VERSION
 RUN git clone --depth 1 --branch "${COMFYUI_VERSION:?}" https://github.com/Comfy-Org/ComfyUI /app/ComfyUI \
     && pip install -r /app/ComfyUI/requirements.txt -r /app/ComfyUI/manager_requirements.txt
 
+# 节点的 Python 依赖装进 /data/home，并且不许它们换掉镜像里的 PyTorch。
+# 不能用 PIP_USER：它也影响 pip list，Manager 会以为镜像里没装 PyTorch
+RUN printf '[install]\nuser = true\nconstraint = /etc/pip-constraints.txt\n' > /etc/pip.conf
+
 COPY entrypoint.py /app/entrypoint.py
 
 # 平时以普通用户运行，只有 /data 可写
@@ -24,10 +28,7 @@ RUN useradd --uid 1000 --gid 100 --home-dir /data/home --no-create-home comfyui 
 USER 1000:100
 WORKDIR /data
 
-# 节点的 Python 依赖装进 /data/home，并且不许它们换掉镜像里的 PyTorch
 ENV HOME=/data/home \
-    PIP_USER=1 \
-    PIP_CONSTRAINT=/etc/pip-constraints.txt \
     PATH=/data/home/.local/bin:$PATH
 
 EXPOSE 8188
