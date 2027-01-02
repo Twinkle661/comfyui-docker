@@ -1,0 +1,26 @@
+services:
+  comfyui:
+    image: ghcr.io/twinkle661/comfyui-docker:latest
+    container_name: comfyui
+    user: 1000:100
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: cdi
+              device_ids:
+                - nvidia.com/gpu=all
+              capabilities:
+                - gpu
+    volumes:
+      - ./data/models:/data/models
+      - ./data/input:/data/input
+      - ./data/output:/data/output
+      - ./data/custom_nodes:/data/custom_nodes
+      # 设置、工作流
+      - ./data/user:/data/user
+      # 节点的 Python 依赖、自动下载的模型
+      - ./data/home:/data/home
+    # ComfyUI 没有登录保护，不要去掉 127.0.0.1
+    ports:
+      - 127.0.0.1:8188:8188
